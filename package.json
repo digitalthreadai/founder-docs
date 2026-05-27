@@ -1,0 +1,38 @@
+{
+  "name": "founder-docs",
+  "version": "1.1.0",
+  "description": "A Claude Code skill that generates a complete documentation suite for any web project — strategy, setup, README, combined HTML, and code-walkthrough — in one run.",
+  "type": "module",
+  "bin": {
+    "founder-docs": "bin/install.js"
+  },
+  "files": [
+    "SKILL.md",
+    "references",
+    "LICENSE",
+    "README.md",
+    "bin"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "install:skill": "node bin/install.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/digitalthreadai/founder-docs.git"
+  },
+  "homepage": "https://digitalthreadai.github.io/founder-docs/",
+  "bugs": {
+    "url": "https://github.com/digitalthreadai/founder-docs/issues"
+  },
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "claude-skill",
+    "documentation",
+    "founder-docs",
+    "docs-generator"
+  ]
+}

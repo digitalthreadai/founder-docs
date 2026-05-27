@@ -1,0 +1,66 @@
+# ── OS junk ─────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# ── Editor / IDE metadata ───────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+
+# ── Secrets / env files ─────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── Logs ────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── Build / cache (in case tooling is added later) ─────────────
+node_modules/
+dist/
+build/
+out/
+.cache/
+.parcel-cache/
+.next/
+.nuxt/
+.vercel/
+
+# ── Coverage / test artifacts ───────────────────────────────────
+coverage/
+.nyc_output/
+
+# ── Design scratchwork / preview files ──────────────────────────
+# Standalone HTML files dropped into landing/ for iterating on a
+# logo or component pick (e.g. logo-options.html). Keep them local
+# until promoted into index.html.
+assets/landing/*-options.html
+assets/landing/scratch/
+assets/landing/preview*.html
+
+# ── Founder-docs scratch ────────────────────────────────────────
+# When this skill is run against itself during development, the
+# generated docs land at docs/ — don't ship those alongside the
+# skill itself.
+/docs/
+/strategy.md
+/setup.md
+# (the root README.md is the skill's own README and IS tracked.)
+
+# ── Misc ────────────────────────────────────────────────────────
+*.tmp
+*.bak
+*.orig
+.history/

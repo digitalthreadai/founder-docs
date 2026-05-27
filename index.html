@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>founder-docs: your project, documented.</title>
+  <meta name="description" content="A Claude Code skill that explores your codebase and generates a complete documentation suite: three markdown docs, one combined HTML doc with light + dark theme, and a separate code-walkthrough page. All in one run." />
+
+  <meta property="og:title" content="founder-docs: your project, documented." />
+  <meta property="og:description" content="One command. Five files. strategy.md, setup.md, README.md, one combined index.html with light + dark, and a separate code-wiki.html. All accurate to your actual codebase." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="apple-touch-icon" href="favicon.svg" />
+  <meta name="theme-color" content="#FFD600" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0A0A0F" media="(prefers-color-scheme: dark)" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <script>
+    (function(){
+      var KEY = 'founder-docs:theme';
+      var saved = localStorage.getItem(KEY);
+      var sys = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', saved || sys);
+    })();
+  </script>
+
+  <style>
+    /* ── Token pair — same design system the skill produces ────────────────── */
+    :root[data-theme="dark"] {
+      --bg: #0A0A0F;
+      --surface: #12121A;
+      --surface-2: #1A1A26;
+      --border: #23232F;
+      --border-soft: rgba(255,255,255,0.06);
+      --text: #E8E8ED;
+      --muted: #8E8EA8;
+      --muted-fg: #5E5E78;
+      --primary: #FFD600;
+      --primary-rgb: 255, 214, 0;
+      --primary-on: #000000;
+      --secondary: #E87040;
+      --secondary-rgb: 232, 112, 64;
+      --green: #4ADE80;
+      --blue: #60A5FA;
+      --purple: #A78BFA;
+      --red: #F87171;
+      --shadow-lg: 0 20px 60px rgba(0,0,0,0.45);
+      --shadow-sm: 0 4px 14px rgba(0,0,0,0.30);
+      --glass: rgba(18,18,26,0.62);
+      --code-bg: #14141F;
+    }
+    :root[data-theme="light"] {
+      --bg: #FAFAFB;
+      --surface: #FFFFFF;
+      --surface-2: #F4F4F7;
+      --border: #E4E4EC;
+      --border-soft: rgba(20,20,28,0.06);
+      --text: #14141C;
+      --muted: #55556A;
+      --muted-fg: #84849A;
+      --primary: #B8930A;
+      --primary-rgb: 184, 147, 10;
+      --primary-on: #FFFFFF;
+      --secondary: #C5571F;
+      --secondary-rgb: 197, 87, 31;
+      --green: #15803D;
+      --blue: #2563EB;
+      --purple: #7C3AED;
+      --red: #DC2626;
+      --shadow-lg: 0 12px 40px rgba(20,20,28,0.08);
+      --shadow-sm: 0 2px 8px rgba(20,20,28,0.05);
+      --glass: rgba(255,255,255,0.72);
+      --code-bg: #F4F4F7;
+    }
+    html { color-scheme: light dark; scroll-behavior: smooth; scroll-padding-top: 72px; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.2s, color 0.2s;
+    }
+    code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+    a { color: inherit; text-decoration: none; }
+    ::selection { background: rgba(var(--primary-rgb), 0.25); }
+
+    .gradient-text {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    /* ── Top nav ───────────────────────────────────────────────────────── */
+    .topnav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; gap: 1.5rem;
+      padding: 0.65rem 1.25rem;
+      background: var(--glass);
+      backdrop-filter: saturate(140%) blur(14px);
+      -webkit-backdrop-filter: saturate(140%) blur(14px);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .topnav-brand { font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 0.5rem; }
+    .topnav-brand-mark {
+      width: 24px; height: 24px; border-radius: 6px;
+      display: inline-flex; align-items: center; justify-content: center;
+      overflow: visible; flex-shrink: 0;
+      /* Fallback gradient — only visible when no inlined logo is present. */
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+    }
+    /* Hide the fallback gradient when an SVG is inlined so the logo's
+       transparent areas (the corner where the spark sits) don't show
+       the gradient square underneath. */
+    .topnav-brand-mark:has(svg),
+    .topnav-brand-mark:has(img) { background: transparent; }
+    .topnav-brand-mark > svg,
+    .topnav-brand-mark > img { width: 100%; height: 100%; display: block; overflow: visible; }
+    .topnav-tabs { display: flex; gap: 0.25rem; margin-left: auto; overflow-x: auto; }
+    .tab {
+      color: var(--muted);
+      padding: 0.4rem 0.85rem; border-radius: 8px;
+      font-size: 0.88rem; font-weight: 500;
+      transition: all 0.15s; white-space: nowrap;
+    }
+    .tab:hover  { color: var(--text); background: var(--surface-2); }
+    .tab.active { color: var(--primary); background: rgba(var(--primary-rgb), 0.10); }
+    .tab.cta {
+      background: var(--primary); color: var(--primary-on);
+    }
+    .tab.cta:hover { background: var(--primary); color: var(--primary-on); transform: translateY(-1px); }
+
+    .theme-toggle {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text); width: 36px; height: 36px; border-radius: 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.15s; flex-shrink: 0;
+    }
+    .theme-toggle:hover { border-color: var(--primary); color: var(--primary); }
+    .theme-toggle .icon-sun  { display: none; }
+    .theme-toggle .icon-moon { display: block; }
+    [data-theme="light"] .theme-toggle .icon-sun  { display: block; }
+    [data-theme="light"] .theme-toggle .icon-moon { display: none; }
+
+    /* ── Section + hero ────────────────────────────────────────────────── */
+    section { padding: 3rem 1.5rem; max-width: 1200px; margin: 0 auto; }
+    .section-title { font-size: clamp(1.5rem, 2.4vw, 2rem); font-weight: 800; margin-bottom: 0.4rem; letter-spacing: -0.015em; }
+    .section-desc  { color: var(--muted); font-size: 0.95rem; margin-bottom: 2rem; max-width: 640px; }
+
+    .hero { padding: 4.5rem 1.5rem 2.5rem; max-width: 1100px; margin: 0 auto; text-align: center; }
+    .hero-eyebrow {
+      display: inline-block; font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); padding: 0.3rem 0.8rem; border-radius: 999px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+    .hero-title {
+      font-size: clamp(2.6rem, 5.5vw, 4.2rem);
+      font-weight: 800; letter-spacing: -0.025em;
+      line-height: 1.02;
+    }
+    .hero-tagline {
+      color: var(--muted); margin: 1.25rem auto 0;
+      font-size: clamp(1rem, 1.2vw, 1.1rem); max-width: 640px;
+      line-height: 1.55;
+    }
+    .hero-tagline code {
+      background: var(--surface-2); padding: 0.1rem 0.4rem;
+      border-radius: 5px; font-size: 0.92em; color: var(--text);
+    }
+    .hero-ctas { display: flex; gap: 0.75rem; justify-content: center; margin-top: 2rem; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      padding: 0.65rem 1.25rem; border-radius: 8px;
+      font-weight: 600; font-size: 0.92rem;
+      transition: all 0.15s; border: 1px solid transparent; cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: var(--primary-on); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+    .btn-secondary { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+    .hero-meta {
+      margin-top: 1.5rem; color: var(--muted-fg);
+      font-size: 0.82rem;
+    }
+
+    /* ── Output panel — before/after ────────────────────────────────────── */
+    .output-panel {
+      display: grid; grid-template-columns: 1fr 32px 1fr;
+      gap: 1rem; align-items: stretch;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .output-col-label {
+      font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted);
+      display: flex; align-items: center; gap: 0.4rem;
+      margin-bottom: 0.6rem;
+    }
+    .output-col-label .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted);
+    }
+    .output-col-label.after .dot { background: var(--primary); }
+    .output-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem; line-height: 1.7;
+      color: var(--muted); white-space: pre;
+      overflow-x: auto;
+    }
+    .output-code .out-md   { color: var(--secondary); font-weight: 600; }
+    .output-code .out-html { color: var(--primary);   font-weight: 600; }
+    .output-code .out-dim  { color: var(--muted-fg); }
+    .output-arrow {
+      display: flex; align-items: center; justify-content: center;
+      color: var(--primary);
+    }
+    .output-caption {
+      text-align: center; color: var(--muted-fg); font-size: 0.82rem;
+      margin-top: 0.85rem;
+    }
+    @media (max-width: 700px) {
+      .output-panel { grid-template-columns: 1fr; }
+      .output-arrow { transform: rotate(90deg); padding: 0.4rem 0; }
+    }
+
+    /* ── Card grid — files + features ──────────────────────────────────── */
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.85rem; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1.1rem 1.2rem;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .card.featured {
+      border-color: rgba(var(--primary-rgb), 0.4);
+      background: linear-gradient(180deg, rgba(var(--primary-rgb), 0.04), transparent 60%), var(--surface);
+    }
+    .card-tag {
+      display: inline-block; font-size: 0.62rem; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 0.18rem 0.5rem; border-radius: 4px;
+      margin-bottom: 0.55rem;
+    }
+    .card-tag.md   { background: rgba(var(--secondary-rgb), 0.14); color: var(--secondary); }
+    .card-tag.html { background: rgba(var(--primary-rgb), 0.14);   color: var(--primary); }
+    .card-name {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem; font-weight: 700; color: var(--text);
+      margin-bottom: 0.4rem;
+    }
+    .card-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.55; }
+    .card-desc strong { color: var(--text); }
+
+    /* Feature cards */
+    .feat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.85rem; }
+    .feat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1.1rem 1.2rem;
+    }
+    .feat-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: rgba(var(--primary-rgb), 0.10);
+      color: var(--primary);
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-bottom: 0.7rem;
+    }
+    .feat h3 {
+      font-size: 0.98rem; font-weight: 700; margin-bottom: 0.35rem;
+    }
+    .feat p { font-size: 0.85rem; color: var(--muted); line-height: 1.55; }
+
+    /* ── Phases (how it works) ─────────────────────────────────────────── */
+    .phase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.85rem; }
+    .phase {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 1.25rem;
+    }
+    .phase-num {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
+      font-weight: 700; color: var(--primary);
+      letter-spacing: 0.08em; margin-bottom: 0.6rem;
+    }
+    .phase h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.85rem; }
+    .phase-code {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+      color: var(--text); line-height: 1.65;
+      background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.75rem 0.9rem; margin-bottom: 0.85rem;
+      white-space: pre-wrap;
+    }
+    .phase p { font-size: 0.86rem; color: var(--muted); line-height: 1.55; }
+
+    /* ── Terminal / install ────────────────────────────────────────────── */
+    .terminal {
+      position: relative; background: var(--code-bg);
+      border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; box-shadow: var(--shadow-sm);
+    }
+    .terminal-title {
+      display: block; padding: 0.5rem 0.85rem;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em;
+      text-transform: uppercase; color: var(--muted);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .terminal-body { padding: 0.95rem 1.1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.88rem; line-height: 1.7; }
+    .terminal-body .prompt  { color: var(--green); user-select: none; }
+    .terminal-body .cmd     { color: var(--text); }
+    .terminal-body .comment { color: var(--muted-fg); }
+    .terminal-copy {
+      position: absolute; top: 0.45rem; right: 0.5rem;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); padding: 0.22rem 0.55rem; border-radius: 5px;
+      font-size: 0.7rem; cursor: pointer; transition: all 0.15s;
+    }
+    .terminal-copy:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* ── Roadmap cards ──────────────────────────────────────────────── */
+    .roadmap-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 0.85rem;
+    }
+    .roadmap-card {
+      position: relative; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 1.1rem 1.2rem;
+    }
+    .roadmap-status {
+      position: absolute; top: 0.85rem; right: 0.9rem;
+      font-size: 0.62rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 0.18rem 0.5rem;
+      border-radius: 999px;
+    }
+    .roadmap-status.planned   { background: rgba(var(--primary-rgb), 0.14);   color: var(--primary); }
+    .roadmap-status.exploring { background: rgba(var(--secondary-rgb), 0.14); color: var(--secondary); }
+    .roadmap-card h3 {
+      font-size: 0.98rem; font-weight: 700; margin-right: 4.5rem;
+      margin-bottom: 0.4rem;
+    }
+    .roadmap-card p {
+      font-size: 0.85rem; color: var(--muted); line-height: 1.55;
+    }
+    .roadmap-card .source {
+      display: inline-block; margin-top: 0.55rem;
+      font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
+      color: var(--muted-fg);
+    }
+
+    /* ── Anti-slop principles list ─────────────────────────────────────── */
+    .principles { display: grid; gap: 0.6rem; }
+    .principle {
+      display: grid; grid-template-columns: 32px 1fr; gap: 0.85rem;
+      padding: 0.85rem 1.1rem;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .principle-num {
+      width: 26px; height: 26px; border-radius: 6px;
+      background: rgba(var(--primary-rgb), 0.10);
+      color: var(--primary); font-weight: 700; font-size: 0.78rem;
+      font-family: 'JetBrains Mono', monospace;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .principle-body strong { font-weight: 700; display: block; margin-bottom: 0.2rem; }
+    .principle-body { font-size: 0.88rem; color: var(--muted); line-height: 1.55; }
+    .principle-body code { background: var(--code-bg); padding: 0.05rem 0.35rem; border-radius: 4px; font-size: 0.82rem; color: var(--text); }
+
+    /* ── Footer ────────────────────────────────────────────────────────── */
+    .footer-bar {
+      max-width: 1200px; margin: 2rem auto 3rem; padding: 1.5rem 1.5rem 0;
+      border-top: 1px solid var(--border-soft);
+      display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center;
+      color: var(--muted); font-size: 0.85rem;
+    }
+    .footer-bar a { color: var(--primary); }
+    .footer-bar a:hover { text-decoration: underline; }
+
+    @media (max-width: 700px) {
+      .topnav { gap: 0.75rem; padding: 0.55rem 0.75rem; }
+      .topnav-brand { font-size: 0.9rem; }
+      .tab { padding: 0.35rem 0.6rem; font-size: 0.82rem; }
+      section { padding: 2rem 1rem; }
+      .hero { padding: 2.5rem 1rem 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topnav">
+    <a href="#top" class="topnav-brand">
+      <span class="topnav-brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none">
+          <defs>
+            <linearGradient id="nav-front" x1="6" y1="14" x2="30" y2="42" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFD600"/>
+              <stop offset="100%" stop-color="#E87040"/>
+            </linearGradient>
+            <linearGradient id="nav-spark" x1="34" y1="1" x2="46" y2="15" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFD600"/>
+              <stop offset="100%" stop-color="#E87040"/>
+            </linearGradient>
+          </defs>
+          <rect x="18" y="6"  width="22" height="30" rx="3" stroke="currentColor" stroke-width="1.8" opacity="0.22" fill="none"/>
+          <rect x="14" y="10" width="22" height="30" rx="3" stroke="currentColor" stroke-width="1.8" opacity="0.42" fill="none"/>
+          <rect x="6"  y="14" width="24" height="28" rx="3" fill="url(#nav-front)"/>
+          <line x1="11" y1="22" x2="25" y2="22" stroke="#000" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+          <line x1="11" y1="28" x2="25" y2="28" stroke="#000" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+          <line x1="11" y1="34" x2="20" y2="34" stroke="#000" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+          <path d="M40 1 L41.5 6.5 L45 8 L41.5 9.5 L40 15 L38.5 9.5 L35 8 L38.5 6.5 Z" fill="url(#nav-spark)"/>
+        </svg>
+      </span>
+      founder-docs
+    </a>
+    <nav class="topnav-tabs" aria-label="Sections">
+      <a href="#output" class="tab">Output</a>
+      <a href="#whats-new" class="tab">Inside</a>
+      <a href="#how" class="tab">How it works</a>
+      <a href="#roadmap" class="tab">Roadmap</a>
+      <a href="#install" class="tab cta">Install</a>
+    </nav>
+    <button class="theme-toggle" aria-label="Toggle theme" onclick="toggleTheme()">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" class="icon-sun">
+        <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+      </svg>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" class="icon-moon">
+        <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- ── HERO ──────────────────────────────────────────────────── -->
+  <header class="hero" id="top">
+    <span class="hero-eyebrow">A Claude Code skill</span>
+    <h1 class="hero-title">
+      Your project,<br />
+      <span class="gradient-text">documented.</span>
+    </h1>
+    <p class="hero-tagline">
+      <code>founder-docs</code> explores your codebase and generates a complete documentation suite: three markdown docs, one combined HTML doc with light + dark theme, and a separate code-walkthrough page. All accurate to your actual code. One command. Done.
+    </p>
+    <div class="hero-ctas">
+      <a href="#install" class="btn btn-primary">Install</a>
+      <a href="#output" class="btn btn-secondary">See what it makes</a>
+    </div>
+    <p class="hero-meta">Works with any web project · Next.js · React · Express · FastAPI · MIT licensed</p>
+  </header>
+
+  <!-- ── OUTPUT ────────────────────────────────────────────────── -->
+  <section id="output">
+    <h2 class="section-title">Five files. Two surfaces.</h2>
+    <p class="section-desc">Three markdown docs for the repo. One combined HTML for the doc site. One code-wiki page for the walkthrough. Everything reflects your actual codebase: every dependency, route, table, env var, and source file.</p>
+
+    <div class="output-panel">
+      <div>
+        <div class="output-col-label"><span class="dot"></span> your codebase</div>
+<pre class="output-code">my-app/
+├── src/
+│   ├── app/
+│   │   ├── page.tsx
+│   │   ├── dashboard/
+│   │   └── api/
+│   ├── components/
+│   ├── lib/
+│   └── hooks/
+├── public/logos/
+├── supabase/migrations/
+├── package.json
+└── .env.example</pre>
+      </div>
+      <div class="output-arrow" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </div>
+      <div>
+        <div class="output-col-label after"><span class="dot"></span> 5 files generated</div>
+<pre class="output-code"><span class="out-md">strategy.md</span>          <span class="out-dim"># vision, competitors, features, roadmap</span>
+<span class="out-md">setup.md</span>             <span class="out-dim"># env vars, services, deployment, checklist</span>
+<span class="out-md">README.md</span>            <span class="out-dim"># overview, stack, quick start, scripts</span>
+
+docs/
+  <span class="out-html">index.html</span>         <span class="out-dim"># Overview / Strategy / Setup / Flow · light+dark</span>
+  <span class="out-html">code-wiki.html</span>     <span class="out-dim"># clickable file tree · per-file walkthrough</span></pre>
+      </div>
+    </div>
+    <p class="output-caption">Discovered from your actual codebase. Nothing fabricated.</p>
+  </section>
+
+  <!-- ── FILE CARDS ────────────────────────────────────────────── -->
+  <section id="files">
+    <h2 class="section-title">Three markdown docs. Two HTML pages.</h2>
+    <p class="section-desc">Every file is accurate to your codebase: dependencies, routes, tables, env vars. Pulled from a thorough discovery phase before a single line is written.</p>
+
+    <div class="card-grid">
+      <div class="card">
+        <span class="card-tag md">md</span>
+        <div class="card-name">strategy.md</div>
+        <p class="card-desc">Vision, competitive landscape, feature map, schema, tech stack, roadmap, file structure. The document you'd hand a new co-founder.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag md">md</span>
+        <div class="card-name">setup.md</div>
+        <p class="card-desc">Step-by-step service configuration, every environment variable explained, seed SQL, deployment, and a persistent checklist.</p>
+      </div>
+      <div class="card">
+        <span class="card-tag md">md</span>
+        <div class="card-name">README.md</div>
+        <p class="card-desc">Stack overview, feature summary, quick-start commands, database table index, project structure. What GitHub shows first.</p>
+      </div>
+      <div class="card featured">
+        <span class="card-tag html">html</span>
+        <div class="card-name">docs/index.html</div>
+        <p class="card-desc">One combined page with sticky top tabs: <strong>Overview</strong>, <strong>Strategy</strong>, <strong>Setup</strong> (with localStorage checklist), and an interactive <strong>Flow</strong> diagram. Light + dark theme toggle. No duplication across sections.</p>
+      </div>
+      <div class="card featured">
+        <span class="card-tag html">html</span>
+        <div class="card-name">docs/code-wiki.html</div>
+        <p class="card-desc">A clickable file tree where each source file shows its purpose, exports, dependencies, and which other files call into it, so a new contributor can read the codebase without ever opening it.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── INSIDE THE SKILL ──────────────────────────────────────── -->
+  <section id="whats-new">
+    <h2 class="section-title">Inside</h2>
+    <p class="section-desc">Six properties that make founder-docs different from a README generator.</p>
+
+    <div class="feat-grid">
+      <div class="feat">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5"/></svg>
+        </div>
+        <h3>One combined page</h3>
+        <p>README, strategy, setup, and the flow diagram live as in-page sections of <code>docs/index.html</code> with a sticky top-tab nav and scroll-spy. One URL to share, no broken anchor jumps.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </div>
+        <h3>Light + dark theme toggle</h3>
+        <p>A token pair driven by <code>[data-theme]</code> on <code>&lt;html&gt;</code>. Preference persists in <code>localStorage</code>; first load respects <code>prefers-color-scheme</code>. The theme button (top-right, here too) does the toggle without a reload.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L4 6v6c0 5 3.5 9 8 10 4.5-1 8-5 8-10V6l-8-4z"/><circle cx="12" cy="13" r="1.5"/></svg>
+        </div>
+        <h3>Project logo discovery</h3>
+        <p>Discovers a logo at <code>public/logos/*</code>, <code>public/icon.svg</code>, or <code>app/icon.*</code>. Inlines SVGs ≤ 8 KB directly into the topnav so the page stays self-contained; copies larger files to <code>docs/logo.&lt;ext&gt;</code>. Falls back to a gradient mark using your brand colors.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <h3>Anti-slop rules</h3>
+        <p>Each fact appears once. No marketing eyebrows or hero CTAs in a <em>project doc</em>. Card grids cap at 12. Copy length caps. Empty subsections get skipped, not padded with placeholders.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        </div>
+        <h3>Competitors + Roadmap, populated</h3>
+        <p>Strategy includes a competitive landscape and a roadmap by default. Competitors come from product-space reasoning (marked <em>inferred</em>); roadmap rows cite real code signals: <code>TODO</code>s, unused env keys, "for the hackathon" comments, README phase notes.</p>
+      </div>
+
+      <div class="feat">
+        <div class="feat-icon">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3" cy="6" r="1.5"/><circle cx="3" cy="12" r="1.5"/><circle cx="3" cy="18" r="1.5"/></svg>
+        </div>
+        <h3>Code wiki</h3>
+        <p>A separate <code>docs/code-wiki.html</code> with a clickable file tree. Each file shows its purpose, exports with signatures, dependencies, and reverse call-sites, derived from grep across the repo, never invented.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ANTI-SLOP PRINCIPLES ──────────────────────────────────── -->
+  <section id="principles">
+    <h2 class="section-title">Principles (non-negotiable)</h2>
+    <p class="section-desc">Rules the skill follows when writing, applied to every section of every page it generates.</p>
+
+    <div class="principles">
+      <div class="principle">
+        <span class="principle-num">1</span>
+        <div class="principle-body">
+          <strong>Each fact appears once.</strong>
+          Tech stack, file tree, database tables, and quick-start commands live in exactly one section. Other sections link to that section by anchor instead of restating.
+        </div>
+      </div>
+      <div class="principle">
+        <span class="principle-num">2</span>
+        <div class="principle-body">
+          <strong>Skip empty subsections, except Strategy.</strong>
+          No "Revenue" card for projects with no monetization, no empty roadmap. But for Strategy's Competitors and Roadmap: populate from domain reasoning + code signals (with <em>inferred</em> markers where applicable), don't leave them blank.
+        </div>
+      </div>
+      <div class="principle">
+        <span class="principle-num">3</span>
+        <div class="principle-body">
+          <strong>No marketing language.</strong>
+          No "Built In From Day 1", no eyebrow tags above section titles, no CTA buttons in a project doc, no hero subtitles. The hero is just <code>&lt;h1&gt;ProjectName&lt;/h1&gt;</code> plus a one-line tagline.
+        </div>
+      </div>
+      <div class="principle">
+        <span class="principle-num">4</span>
+        <div class="principle-body">
+          <strong>Cap card density.</strong>
+          Card grids show ≤ 12 cards. If a project has 50 dependencies, render them as a <code>.styled-table</code> instead of a card stack. A 50-card grid reads as noise.
+        </div>
+      </div>
+      <div class="principle">
+        <span class="principle-num">5</span>
+        <div class="principle-body">
+          <strong>Cap copy length.</strong>
+          Section descriptions ≤ 140 chars. Card descriptions ≤ 80 chars. Anything longer belongs in the related <code>.md</code> file, not the HTML.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── HOW IT WORKS ──────────────────────────────────────────── -->
+  <section id="how">
+    <h2 class="section-title">Three phases. One run.</h2>
+    <p class="section-desc">founder-docs doesn't ask questions or make assumptions. It reads your codebase, then writes.</p>
+
+    <div class="phase-grid">
+      <div class="phase">
+        <div class="phase-num">PHASE 01</div>
+        <h3>Discover</h3>
+<pre class="phase-code">Reads package.json, schema files,
+env examples, route files,
+config, components, and looks
+for a project logo.
+Builds a complete picture first.</pre>
+        <p>Routes, tables, env vars, dependencies, brand colors, project logo. All extracted before writing a single word.</p>
+      </div>
+
+      <div class="phase">
+        <div class="phase-num">PHASE 02</div>
+        <h3>Write</h3>
+<pre class="phase-code">Generates strategy.md, setup.md,
+and README.md from the discovered
+data. Skips irrelevant sections.
+Populates Competitors + Roadmap
+from product-space reasoning and
+real code signals.</pre>
+        <p>Templates adapt to what exists. No revenue section if there's no monetization. No fabricated dependencies. Only what's in the codebase.</p>
+      </div>
+
+      <div class="phase">
+        <div class="phase-num">PHASE 03</div>
+        <h3>Polish</h3>
+<pre class="phase-code">Generates 2 self-contained HTML
+pages in docs/.
+Light + dark theme toggle.
+Project logo inlined in the topnav.
+No build step. No dependencies.
+Open and ship.</pre>
+        <p>Mobile-responsive, interactive (theme toggle, copy buttons, localStorage checklist, scroll spy, clickable file tree). Brand colors applied if detectable.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── ROADMAP ───────────────────────────────────────────────── -->
+  <section id="roadmap">
+    <h2 class="section-title">Roadmap</h2>
+    <p class="section-desc">What's coming after v1. Open to feedback and contributions. Open an issue or PR on GitHub if any of these would unblock your team.</p>
+
+    <div class="roadmap-grid">
+      <div class="roadmap-card">
+        <span class="roadmap-status planned">Planned</span>
+        <h3>Visual code-wiki</h3>
+        <p>Per-file mini call-graph in the detail panel: clickable upstream callers and downstream callees, plus bidirectional links between the Flow section and the code-wiki so the two surfaces feel like one tool.</p>
+      </div>
+
+      <div class="roadmap-card">
+        <span class="roadmap-status planned">Planned</span>
+        <h3>Multiple design themes</h3>
+        <p>Pick from a small library of design systems at run time: refined dark (current default), warm editorial, mono/zinc minimalist, plus a handful more, each producing a different look without changing the generated content.</p>
+      </div>
+
+      <div class="roadmap-card">
+        <span class="roadmap-status planned">Planned</span>
+        <h3>Bring your own design.md</h3>
+        <p>Point the skill at a custom <code>design.md</code> in your project (e.g. <code>docs/design.md</code>) and the generated HTML adopts your tokens, components, and conventions instead of the bundled defaults.</p>
+      </div>
+
+      <div class="roadmap-card">
+        <span class="roadmap-status exploring">Exploring</span>
+        <h3>Architecture diagrams in Strategy</h3>
+        <p>Embed Mermaid diagrams directly in <code>strategy.md</code> for architecture and data-flow visualizations. Renders inline on GitHub and inside the generated HTML.</p>
+      </div>
+
+      <div class="roadmap-card">
+        <span class="roadmap-status exploring">Exploring</span>
+        <h3>GitHub Action</h3>
+        <p>A one-line workflow that re-runs founder-docs on every push and commits the refreshed docs. Keeps the "always current" promise without a human in the loop.</p>
+      </div>
+
+      <div class="roadmap-card">
+        <span class="roadmap-status exploring">Exploring</span>
+        <h3>Auto-generated social cards</h3>
+        <p>Render a real preview image (1200×630 PNG) from the hero, so when you paste the docs link into Twitter, Slack, or Discord, you get a card with the project name, tagline, and brand mark instead of a flat URL.</p>
+      </div>
+
+      <div class="roadmap-card">
+        <span class="roadmap-status exploring">Exploring</span>
+        <h3>PDF export</h3>
+        <p>Single-file PDF of the combined doc, for handing off to investors, partners, or auditors who don't want to navigate a website.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── INSTALL ───────────────────────────────────────────────── -->
+  <section id="install">
+    <h2 class="section-title">Install</h2>
+    <p class="section-desc">One line. macOS, Linux, Windows. Then restart Claude Code and run <code>use founder-docs</code> from any project.</p>
+
+    <div class="terminal">
+      <span class="terminal-title">npx · recommended</span>
+      <button class="terminal-copy" onclick="copyInstall(this)">Copy</button>
+      <div class="terminal-body" id="install-body">
+        <div><span class="prompt">$</span> <span class="cmd">npx github:digitalthreadai/founder-docs</span></div>
+        <div><span class="comment"># add --force to overwrite an existing install</span></div>
+        <div><span class="comment"># restart Claude Code, then from any project:</span></div>
+        <div><span class="prompt">$</span> <span class="cmd">use founder-docs</span></div>
+      </div>
+    </div>
+
+    <details style="margin-top: 1rem; color: var(--muted); font-size: 0.88rem;">
+      <summary style="cursor: pointer; padding: 0.4rem 0.2rem;">Prefer <code>git clone</code>? &nbsp;Click to expand.</summary>
+      <div class="terminal" style="margin-top: 0.5rem;">
+        <span class="terminal-title">git · alternative</span>
+        <div class="terminal-body">
+          <div><span class="prompt">$</span> <span class="cmd">git clone https://github.com/digitalthreadai/founder-docs.git ~/.claude/skills/founder-docs</span></div>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ── CLOSING ───────────────────────────────────────────────── -->
+  <section id="closing">
+    <h2 class="section-title">The real value</h2>
+    <p class="section-desc" style="max-width: 720px;">
+      Most projects are underdocumented, not because founders are lazy, but because writing docs while building is a context switch that never happens. <code>founder-docs</code> makes it a 60-second step instead of a 3-hour project.
+    </p>
+    <p class="section-desc" style="max-width: 720px;">
+      Run it before you onboard your first contributor, before you raise a round, before you step away for a week. The docs are always current because they're always generated fresh.
+    </p>
+  </section>
+
+  <div class="footer-bar">
+    <div>founder-docs · a Claude Code skill · MIT</div>
+    <div>
+      <a href="https://github.com/digitalthreadai/founder-docs" target="_blank" rel="noopener">GitHub →</a>
+    </div>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      var KEY = 'founder-docs:theme';
+      var cur = document.documentElement.getAttribute('data-theme');
+      var next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem(KEY, next);
+    }
+
+    function copyInstall(btn) {
+      var text = 'npx github:digitalthreadai/founder-docs';
+      navigator.clipboard.writeText(text).then(function(){
+        btn.textContent = 'Copied';
+        setTimeout(function(){ btn.textContent = 'Copy'; }, 1500);
+      });
+    }
+
+    /* Scroll-spy for top tabs */
+    (function(){
+      var tabs = document.querySelectorAll('.topnav-tabs .tab[href^="#"]');
+      var sections = Array.from(tabs).map(function(t){ return document.querySelector(t.getAttribute('href')); }).filter(Boolean);
+      function update() {
+        var y = window.scrollY + 90;
+        var cur = sections[0];
+        sections.forEach(function(s){ if (s && s.offsetTop <= y) cur = s; });
+        tabs.forEach(function(t){
+          if (t.classList.contains('cta')) return; // don't dim the install CTA
+          t.classList.toggle('active', t.getAttribute('href') === '#' + (cur ? cur.id : ''));
+        });
+      }
+      window.addEventListener('scroll', update, { passive: true });
+      update();
+    })();
+  </script>
+</body>
+</html>

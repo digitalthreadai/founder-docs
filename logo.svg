@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" role="img" aria-label="founder-docs">
+  <defs>
+    <linearGradient id="fd-front" x1="6" y1="14" x2="30" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD600"/>
+      <stop offset="100%" stop-color="#E87040"/>
+    </linearGradient>
+    <linearGradient id="fd-spark" x1="34" y1="1" x2="46" y2="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFD600"/>
+      <stop offset="100%" stop-color="#E87040"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Back ghost sheet (deepest layer) -->
+  <rect x="18" y="6" width="22" height="30" rx="3" stroke="currentColor" stroke-width="1.8" opacity="0.22" fill="none"/>
+  <!-- Middle ghost sheet -->
+  <rect x="14" y="10" width="22" height="30" rx="3" stroke="currentColor" stroke-width="1.8" opacity="0.42" fill="none"/>
+  <!-- Front gradient sheet -->
+  <rect x="6" y="14" width="24" height="28" rx="3" fill="url(#fd-front)"/>
+
+  <!-- Dark text lines on the front sheet — readable on the yellow→orange gradient in both themes -->
+  <line x1="11" y1="22" x2="25" y2="22" stroke="#000" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+  <line x1="11" y1="28" x2="25" y2="28" stroke="#000" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+  <line x1="11" y1="34" x2="20" y2="34" stroke="#000" stroke-width="1.6" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- AI sparkle — 4-point star, top-right, emerging from the corner of the stack -->
+  <path d="M40 1 L41.5 6.5 L45 8 L41.5 9.5 L40 15 L38.5 9.5 L35 8 L38.5 6.5 Z" fill="url(#fd-spark)"/>
+</svg>
